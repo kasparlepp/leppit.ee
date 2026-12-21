@@ -183,6 +183,18 @@
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     /* about */
+    .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 48px; align-items: start; }
+    .photos { display: flex; align-items: flex-start; padding: 8px 12px 0 0; }
+    .polaroid { margin: 0; width: 210px; padding: 8px 8px 0; border: 2px solid var(--ink); background: var(--paper); box-shadow: 5px 6px 0 var(--rule); transform: rotate(-3deg); }
+    .polaroid + .polaroid { margin: 56px 0 0 -28px; transform: rotate(3deg); }
+    .polaroid img { display: block; width: 100%; height: auto; }
+    .polaroid figcaption { font-size: 24px; line-height: 40px; text-align: center; }
+    @media (max-width: 900px) {
+      .about-grid { grid-template-columns: minmax(0, 1fr); }
+      .photos { justify-content: center; margin-bottom: var(--line); }
+      .polaroid { width: min(170px, 46%); }
+      .polaroid + .polaroid { margin-left: 4px; }
+    }
     .about p { font-size: clamp(1.15rem, 2vw, 1.45rem); line-height: var(--line); max-width: 40ch; margin: 0 0 var(--line); }
 
     /* contact */
@@ -310,6 +322,8 @@
     <section class="sheet about" id="minust">
       <div class="inner">
         <h2><span lang="et">Minust</span><span lang="en">About</span> <span class="hand">Kaspar</span></h2>
+        <div class="about-grid">
+        <div>
         <p>
           <span lang="et">Olen arvutiteaduse bakalaureusekraadiga tarkvaraarendaja. Põhitööna arendan Androidi makseterminalide tarkvara.</span>
           <span lang="en">I'm a software developer with a BSc in Computer Science. My day job is software for Android payment terminals.</span>
@@ -318,6 +332,18 @@
           <span lang="et">LeppIT OÜ kaudu teen väikeettevõtetele veebilehti ja broneerimissüsteeme.</span>
           <span lang="en">Through LeppIT OÜ I build websites and booking systems for small businesses.</span>
         </p>
+        </div>
+        <div class="photos">
+          <figure class="polaroid">
+            <img src="me/lopetamine.jpg" width="480" height="600" alt="Kaspar TalTechi lõpetamisel" loading="lazy">
+            <figcaption class="hand"><span lang="et">TalTech, BSc</span><span lang="en">TalTech, BSc</span></figcaption>
+          </figure>
+          <figure class="polaroid">
+            <img src="me/triatlon.jpg" width="480" height="720" alt="Kaspar triatlonil jooksmas" loading="lazy">
+            <figcaption class="hand"><span lang="et">triatlon</span><span lang="en">triathlon</span></figcaption>
+          </figure>
+        </div>
+        </div>
       </div>
       <span class="pg hand">4</span>
     </section>
