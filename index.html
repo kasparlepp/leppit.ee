@@ -1,52 +1,806 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="et" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LeppIT OÜ</title>
+  <meta name="description" content="Veebilehed ja broneerimissüsteemid väikeettevõtetele. Websites and booking systems for small businesses.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%94%A5</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Space+Grotesk:wght@700&family=Shantell+Sans:wght,BNCE,INFM@300..800,-100..100,0..100&display=swap" rel="stylesheet">
+  <script>
+    // Apply saved theme and language before first paint
+    try {
+      const t = localStorage.getItem("theme"), l = localStorage.getItem("lang");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      if (l === "et" || l === "en") document.documentElement.lang = l;
+    } catch (e) {}
+  </script>
   <style>
+    :root { --line: 32px; }
+    :root, :root[data-theme="light"] {
+      --paper: #f6f1e7;
+      --ink: #1d1b18;
+      --muted: #6f6a62;
+      --ruled: #bcd0e2;
+      --rule: #ddd5c6;
+      --margin: #e9a99a;
+      --accent: #ff5a1f;
+      --mark: rgba(255, 90, 31, .28);
+      --tab: #ebe4d6;
+    }
+    :root[data-theme="dark"] {
+      --paper: #121211;
+      --ink: #f1ede6;
+      --muted: #8d8a85;
+      --ruled: #2b3440;
+      --rule: #2a2927;
+      --margin: #5e2d22;
+      --accent: #ff6a2b;
+      --mark: rgba(255, 106, 43, .35);
+      --tab: #1d1c1a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: system-ui, sans-serif;
       margin: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      background: #0f0f10;
-      color: #f5f5f5;
+      background-color: var(--paper);
+      /* Ruled lines at document y = k * --line, scrolled by the browser together with the text */
+      background-image: linear-gradient(var(--ruled) 0 1px, transparent 1px);
+      background-size: 100% var(--line);
+      color: var(--ink);
+      font: 400 18px/var(--line) 'Shantell Sans', system-ui, sans-serif;
+      font-variation-settings: "INFM" 0, "BNCE" 0;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color .3s, color .3s;
     }
-    main {
-      text-align: center;
+    a { color: inherit; }
+
+    :root[lang="et"] body [lang="en"],
+    :root[lang="en"] body [lang="et"] { display: none; }
+
+    /* Paper: rippling ruled lines behind everything, red margin line on top of it */
+    #paper { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .burn { position: absolute; z-index: 1; pointer-events: none; }
+    .margin-line {
+      position: fixed; top: 0; bottom: 0; left: 64px; width: 2px;
+      background: var(--margin); opacity: .7; z-index: 1; pointer-events: none;
     }
-    h1 {
-      font-size: 2rem;
-      margin-bottom: 0.5rem;
+    @media (max-width: 640px) { .margin-line { left: 20px; } }
+
+    .hand { font-family: 'Caveat', cursive; font-weight: 700; color: var(--accent); }
+    .mark { background: linear-gradient(transparent 55%, var(--mark) 55%, var(--mark) 92%, transparent 92%); padding: 0 .1em; }
+
+    /* Top controls */
+    .controls {
+      position: fixed; top: 16px; right: 16px; z-index: 10;
+      display: flex; gap: 4px; align-items: center;
+      background: var(--paper); border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px;
     }
-    p {
-      color: #999;
+    .controls button {
+      font: 500 14px 'Shantell Sans', sans-serif; color: var(--muted);
+      background: none; border: 0; border-radius: 999px; padding: 6px 10px; cursor: pointer;
+      display: grid; place-items: center;
     }
-    video {
-      position: fixed;
-      width: 160px;
-      border-radius: 8px;
+    .controls button[aria-pressed="true"] { color: var(--paper); background: var(--ink); }
+    .controls svg { width: 18px; height: 18px; display: block; }
+    .controls .sep { width: 1px; height: 18px; background: var(--rule); margin: 0 2px; }
+    :root[data-theme="light"] .icon-sun, :root[data-theme="dark"] .icon-moon { display: none; }
+
+    /* Index tabs sticking out of the right edge */
+    .tabs {
+      position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 5;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .tabs a {
+      display: block; width: 44px; padding: 10px 0 10px 12px;
+      font: 700 15px 'Shantell Sans', sans-serif; text-decoration: none; color: var(--muted);
+      background: var(--tab); border: 1.5px solid var(--rule); border-right: 0;
+      border-radius: 8px 0 0 8px; transition: width .2s, color .2s, background .2s;
+    }
+    .tabs a:hover { width: 52px; color: var(--ink); }
+    .tabs a.active { width: 56px; background: var(--accent); border-color: var(--accent); color: #111; }
+    @media (max-width: 640px) { .tabs { display: none; } }
+
+    /* Sheets */
+    main { position: relative; z-index: 2; }
+    .sheet {
+      min-height: 100vh;
+      padding: 96px 96px 72px 112px;
+      position: relative;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .sheet + .sheet { border-top: 2px dashed var(--rule); }
+    @media (max-width: 640px) { .sheet { padding: 88px 20px 64px 40px; min-height: auto; } }
+    .inner { max-width: 960px; }
+
+    .pg { position: absolute; right: 96px; bottom: 28px; font-size: 26px; line-height: var(--line); }
+    @media (max-width: 640px) { .pg { right: 20px; } }
+
+    h2 {
+      font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: round(up, 1.05em, var(--line)); letter-spacing: -.01em;
+      margin: 0 0 calc(var(--line) * 1.5); font-weight: 800;
+    }
+    h2 .hand { font-size: .55em; letter-spacing: 0; margin-left: 12px; display: inline-block; transform: rotate(-4deg); }
+
+    /* Headings a touch looser than body text */
+    h2, h3, .mail, .button { font-variation-settings: "INFM" 40, "BNCE" 0; }
+
+    /* 01 hero */
+    .hero h1 {
+      font-size: clamp(4.5rem, 16vw, 13rem); line-height: round(up, .85em, var(--line)); letter-spacing: -.05em;
+      margin: 0 0 var(--line); font-weight: 700;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero .lead { font-size: clamp(1.2rem, 2.2vw, 1.6rem); line-height: var(--line); max-width: 32ch; margin: 0 0 var(--line); font-weight: 500; }
+    .cta-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .button {
+      display: inline-block; text-decoration: none; font-weight: 700;
+      background: var(--ink); color: var(--paper);
+      padding: 16px 26px; border-radius: 999px;
+      box-shadow: 4px 4px 0 var(--accent);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .button:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--accent); }
+    .note { font-size: 28px; line-height: 1.1; display: inline-flex; align-items: center; gap: 8px; transform: rotate(-3deg); translate: 0 16px; }
+    .note svg { width: 54px; height: 30px; flex: none; }
+
+    /* work */
+    .work { display: grid; gap: calc(var(--line) * 2); }
+    .project { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; align-items: start; }
+    .project h3 { font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: round(up, 1.05em, var(--line)); margin: 0; letter-spacing: -.02em; overflow-wrap: break-word; hyphens: auto; }
+    .project .url { font-weight: 500; color: var(--accent); text-decoration: none; }
+    .project .url:hover { text-decoration: underline; }
+    .project p { grid-column: 1 / -1; margin: 0; max-width: 58ch; }
+    .project .tags { grid-column: 1 / -1; color: var(--muted); font-size: 15px; }
+    .project .stamp {
+      grid-row: 1 / 3; grid-column: 2; font-size: 24px; line-height: 1;
+      border: 2px solid var(--accent); border-radius: 8px; padding: 6px 10px; transform: rotate(6deg);
+      white-space: nowrap;
+    }
+
+    /* recordings of the real flows, in ink-drawn devices */
+    .device { margin: 0; border: 2px solid var(--ink); background: var(--paper); box-shadow: 5px 6px 0 var(--rule); }
+    .device video { display: block; width: 100%; height: auto; background: var(--rule); }
+    .device.browser { grid-column: 1 / -1; max-width: 760px; margin-top: var(--line); border-radius: 12px; overflow: hidden; }
+    .device .bar { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-bottom: 2px solid var(--ink); font-size: 14px; line-height: 1; color: var(--muted); }
+    .device .bar i { width: 10px; height: 10px; border: 1.5px solid var(--ink); border-radius: 50%; }
+    .device .bar span { margin-left: 10px; }
+    .device.phone { width: 220px; padding: 7px; border-radius: 32px; transform: rotate(-2deg); }
+    .device.phone video { border-radius: 24px; }
+    .device.phone.tilt { transform: rotate(2deg); }
+    .project.with-phone { grid-template-columns: minmax(0, 1fr) auto 220px; gap: 0 32px; }
+    .project.with-phone p { grid-column: 1 / 3; }
+    .project.with-phone .phone { grid-column: 3; grid-row: 1 / span 4; }
+    @media (max-width: 900px) {
+      .project.with-phone { grid-template-columns: minmax(0, 1fr) auto; }
+      .project.with-phone p { grid-column: 1 / -1; }
+      .project.with-phone .phone { grid-column: 1 / -1; grid-row: auto; justify-self: center; margin-top: var(--line); }
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* about */
+    .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 48px; align-items: start; }
+    .photos { display: flex; align-items: flex-start; padding: 8px 12px 0 0; }
+    .polaroid { margin: 0; width: 210px; padding: 8px 8px 0; border: 2px solid var(--ink); background: var(--paper); box-shadow: 5px 6px 0 var(--rule); transform: rotate(-3deg); }
+    .polaroid + .polaroid { margin: 56px 0 0 -28px; transform: rotate(3deg); }
+    .polaroid img { display: block; width: 100%; height: auto; }
+    .polaroid figcaption { font-size: 24px; line-height: 40px; text-align: center; }
+    @media (max-width: 900px) {
+      .about-grid { grid-template-columns: minmax(0, 1fr); }
+      .photos { justify-content: center; margin-bottom: var(--line); }
+      .polaroid { width: min(170px, 46%); }
+      .polaroid + .polaroid { margin-left: 4px; }
+    }
+    .about p { font-size: clamp(1.15rem, 2vw, 1.45rem); line-height: var(--line); max-width: 40ch; margin: 0 0 var(--line); }
+
+    /* contact */
+    .mail {
+      font-size: clamp(1.8rem, 6vw, 4.5rem); font-weight: 700; letter-spacing: -.03em;
+      text-decoration: none; word-break: break-all;
+      line-height: round(up, 1.1em, var(--line));
+    }
+    .mail:hover { color: var(--accent); }
+    .contact dl { display: grid; grid-template-columns: max-content 1fr; gap: 0 24px; margin: calc(var(--line) * 1.5) 0 0; color: var(--muted); }
+    .contact dd { margin: 0; color: var(--ink); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .button, .tabs a { transition: none; }
     }
   </style>
 </head>
 <body>
+  <canvas id="paper" aria-hidden="true"></canvas>
+  <div class="margin-line" aria-hidden="true"></div>
+
+  <div class="controls">
+    <button type="button" data-set-lang="et" aria-pressed="true">ET</button>
+    <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    <span class="sep"></span>
+    <button type="button" id="theme" aria-label="Theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+
+  <nav class="tabs" aria-label="Lehed">
+    <a href="#algus">01</a>
+    <a href="#tood">02</a>
+    <a href="#projektid">03</a>
+    <a href="#minust">04</a>
+    <a href="#kontakt">05</a>
+  </nav>
+
   <main>
-    <h1>LeppIT OÜ</h1>
-    <p>Site coming soon.</p>
+    <section class="sheet hero" id="algus">
+      <div class="inner">
+        <h1>Lepp<em>IT</em></h1>
+        <p class="lead">
+          <span lang="et">Teen väikeettevõtetele veebilehti ja broneerimissüsteeme. Kliendid leiavad teid üles, <span class="mark">broneerivad aja ise</span> ja teie kalender täitub.</span>
+          <span lang="en">I build websites and booking systems for small businesses. Customers find you, <span class="mark">book a time themselves</span>, and your calendar fills up.</span>
+        </p>
+        <div class="cta-row">
+          <a class="button" href="mailto:leppit.dev@gmail.com">
+            EMAIL
+          </a>
+          <span class="note hand">
+            <svg viewBox="0 0 54 30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M52 22C38 28 18 26 6 12"/><path d="M4 22 5 10l12 2"/></svg>
+            <span lang="et">kirjuta mulle</span><span lang="en">write to me</span>
+          </span>
+        </div>
+      </div>
+      <span class="pg hand">1</span>
+    </section>
+
+    <section class="sheet" id="tood">
+      <div class="inner">
+        <h2><span lang="et">Tööd</span><span lang="en">Work</span></h2>
+        <div class="work">
+          <article class="project">
+            <h3>Park Minigolf</h3>
+            <span class="stamp hand"><span lang="et">live 08/2026</span><span lang="en">live 08/2026</span></span>
+            <a class="url" href="https://parkminigolf.ee" target="_blank" rel="noopener">parkminigolf.ee ↗</a>
+            <p>
+              <span lang="et">Uus veebileht ja online-broneerimine minigolfile, piljardile, AR-noolemängule ja sünnipäevapidudele. Iga broneering jõuab värvikoodiga töötajate Google'i kalendrisse.</span>
+              <span lang="en">New website and online booking for mini golf, billiards, AR darts and birthday parties. Every booking lands in the staff's Google Calendar, colour-coded by activity.</span>
+            </p>
+            <figure class="device browser">
+              <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>parkminigolf.ee</span></div>
+              <video muted loop playsinline preload="none" width="1440" height="900" poster="work/pmg.jpg" src="work/pmg.mp4"></video>
+              <figcaption class="sr-only"><span lang="et">Salvestus: minigolfi broneerimine arvutis, piletite valikust tellimuse kinnituseni.</span><span lang="en">Recording: booking mini golf on a computer, from choosing tickets to the order confirmation.</span></figcaption>
+            </figure>
+          </article>
+          <article class="project with-phone">
+            <h3>Vabakas</h3>
+            <span class="stamp hand"><span lang="et">live 10/2026</span><span lang="en">live 10/2026</span></span>
+            <a class="url" href="https://vabakas.ee" target="_blank" rel="noopener">vabakas.ee ↗</a>
+            <p>
+              <span lang="et">Vabaduse väljaku spordibaari veebileht ja oma broneerimissüsteem piljardilaudadele ja noolemängule, koos kinnitusmeilide ja Google'i kalendri sünkrooniga. Spordiülekannete kava uueneb iga nädal automaatselt.</span>
+              <span lang="en">Website for a sports bar on Freedom Square, with a custom booking system for billiard tables and darts, email confirmations and Google Calendar sync. The sports broadcast schedule updates itself every week.</span>
+            </p>
+            <figure class="device phone">
+              <video muted loop playsinline preload="none" width="540" height="920" poster="work/vabakas.jpg" src="work/vabakas.mp4"></video>
+              <figcaption class="sr-only"><span lang="et">Salvestus: piljardilaua broneerimine telefonis ja broneeringu tühistamine.</span><span lang="en">Recording: booking a billiard table on a phone, then cancelling the booking.</span></figcaption>
+            </figure>
+          </article>
+          <article class="project with-phone">
+            <h3><span lang="et">Digitaalne skoorikaart</span><span lang="en">Digital scorecard</span></h3>
+            <span class="stamp hand">live 12/2026</span>
+            <p>
+              <span lang="et">Minigolfi skoorikaart telefonis, avaneb QR-koodiga. Mängijad sisestavad tulemused raja kaupa, töötajatel on radade juures oma vaade. Töötab Park Minigolfis ja Elamusgolfis.</span>
+              <span lang="en">A mini golf scorecard on your phone, opened by QR code. Players enter scores hole by hole, and staff get their own view at the courses. Running at Park Minigolf and Elamusgolf.</span>
+            </p>
+            <figure class="device phone tilt">
+              <video muted loop playsinline preload="none" width="540" height="920" poster="work/skoor.jpg" src="work/skoor.mp4"></video>
+              <figcaption class="sr-only"><span lang="et">Salvestus: kaks mängijat sisestavad tulemused nelja raja kohta ja näevad kokkuvõtet.</span><span lang="en">Recording: two players enter scores for four holes and see the results.</span></figcaption>
+            </figure>
+          </article>
+        </div>
+      </div>
+      <span class="pg hand">2</span>
+    </section>
+
+    <section class="sheet" id="projektid">
+      <div class="inner">
+        <h2><span lang="et">Omad projektid</span><span lang="en">Side projects</span></h2>
+        <div class="work">
+          <article class="project">
+            <h3><span lang="et">IT-ettevõtete konkurentsianalüüs</span><span lang="en">IT company competitor analysis</span></h3>
+            <span class="stamp hand"><span lang="et">lõputöö</span><span lang="en">thesis</span></span>
+            <p><span lang="et">Veebirakendus Eesti IT-ettevõtete võrdlemiseks avalike andmete põhjal: sarnaste ettevõtete soovitused ja käibe prognoos.</span><span lang="en">A web app for comparing Estonian IT companies from public data, with similar-company recommendations and revenue forecasting.</span></p>
+            <div class="tags">Spring Boot · Vue 3 · PostgreSQL</div>
+          </article>
+        </div>
+      </div>
+      <span class="pg hand">3</span>
+    </section>
+
+    <section class="sheet about" id="minust">
+      <div class="inner">
+        <h2><span lang="et">Minust</span><span lang="en">About</span> <span class="hand">Kaspar</span></h2>
+        <div class="about-grid">
+        <div>
+        <p>
+          <span lang="et">Olen arvutiteaduse bakalaureusekraadiga tarkvaraarendaja. Põhitööna arendan Androidi makseterminalide tarkvara.</span>
+          <span lang="en">I'm a software developer with a BSc in Computer Science. My day job is software for Android payment terminals.</span>
+        </p>
+        <p>
+          <span lang="et">LeppIT OÜ kaudu teen väikeettevõtetele veebilehti ja broneerimissüsteeme.</span>
+          <span lang="en">Through LeppIT OÜ I build websites and booking systems for small businesses.</span>
+        </p>
+        </div>
+        <div class="photos">
+          <figure class="polaroid">
+            <img src="me/lopetamine.jpg" width="480" height="600" alt="Kaspar TalTechi lõpetamisel" loading="lazy">
+            <figcaption class="hand"><span lang="et">TalTech, BSc</span><span lang="en">TalTech, BSc</span></figcaption>
+          </figure>
+          <figure class="polaroid">
+            <img src="me/triatlon.jpg" width="480" height="720" alt="Kaspar triatlonil jooksmas" loading="lazy">
+            <figcaption class="hand"><span lang="et">triatlon</span><span lang="en">triathlon</span></figcaption>
+          </figure>
+        </div>
+        </div>
+      </div>
+      <span class="pg hand">4</span>
+    </section>
+
+    <section class="sheet contact" id="kontakt">
+      <div class="inner">
+        <h2><span lang="et">Kirjuta</span><span lang="en">Say hi</span> <span class="hand">✎</span></h2>
+        <a class="mail" href="mailto:leppit.dev@gmail.com"><span class="mark">leppit.dev@gmail.com</span></a>
+        <dl>
+          <dt><span lang="et">Telefon</span><span lang="en">Phone</span></dt>
+          <dd><a href="tel:+37256995250">+372 5699 5250</a></dd>
+          <dt>GitHub</dt>
+          <dd><a href="https://github.com/kasparlepp" target="_blank" rel="noopener">kasparlepp</a></dd>
+          <dt><span lang="et">Ettevõte</span><span lang="en">Company</span></dt>
+          <dd>LeppIT OÜ, <span lang="et">registrikood</span><span lang="en">reg. code</span> 17589439</dd>
+        </dl>
+      </div>
+      <span class="pg hand">5</span>
+    </section>
   </main>
-  <video src="burn.mp4" autoplay loop muted playsinline width="160"></video>
+
   <script>
-    const video = document.querySelector("video");
-    const w = 160;
-    const h = w * (video.videoHeight / video.videoWidth || 9 / 16);
-    const maxX = Math.max(0, window.innerWidth - w);
-    const maxY = Math.max(0, window.innerHeight - h);
-    video.style.left = Math.random() * maxX + "px";
-    video.style.top = Math.random() * maxY + "px";
+    const root = document.documentElement;
+    const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+    /* ---------- Language ---------- */
+    const langButtons = document.querySelectorAll("[data-set-lang]");
+    function setLang(lang) {
+      root.lang = lang;
+      langButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.setLang === lang));
+      save("lang", lang);
+    }
+    langButtons.forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+    setLang(root.lang);
+
+    /* ---------- Theme ---------- */
+    let colors;
+    function readColors() {
+      const css = getComputedStyle(root);
+      const rgb = name => {
+        const c = document.createElement("canvas").getContext("2d");
+        c.fillStyle = css.getPropertyValue(name).trim();
+        const hex = c.fillStyle;
+        return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+      };
+      colors = { ruled: rgb("--ruled"), accent: rgb("--accent"), paper: css.getPropertyValue("--paper").trim() };
+    }
+    document.getElementById("theme").addEventListener("click", () => {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      save("theme", root.dataset.theme);
+      readColors();
+      buildPalettes();
+    });
+    readColors();
+
+    /* ---------- Tabs follow the sheet in view ---------- */
+    const tabs = [...document.querySelectorAll(".tabs a")];
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        tabs.forEach(t => t.classList.toggle("active", t.getAttribute("href") === "#" + e.target.id));
+      }
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    document.querySelectorAll(".sheet").forEach(s => io.observe(s));
+
+    /* ---------- Text sits on the ruled lines ---------- */
+    // Line-heights are whole multiples of --line, so once the first baseline of a block
+    // is on a line, the rest follow. Measure each block's first baseline and nudge it.
+    const LINE = parseFloat(getComputedStyle(root).getPropertyValue("--line"));
+    const SNAP = ".hero h1, .lead, .button, h2, .project h3, .project .url, .project p, .project .tags, .about p, .mail, .contact dt, .contact dd, .pg";
+
+    function baselineOf(el) {
+      const probe = document.createElement("span");
+      probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+      el.prepend(probe);
+      const y = probe.getBoundingClientRect().top + scrollY;
+      probe.remove();
+      return y;
+    }
+
+    function snapText() {
+      const els = [...document.querySelectorAll(SNAP)];
+      els.forEach(el => { el.style.translate = ""; });
+      // Rounding each block on its own can send neighbours a whole line apart (one up,
+      // one down) so they overlap. Of the shifts that land on a line, take the one
+      // closest to the previous block's shift in the same sheet.
+      let prev = null, prevSheet = null;
+      const shifts = els.map(el => {
+        const b = baselineOf(el);
+        let s = Math.round(b / LINE) * LINE - b;
+        const sheet = el.closest(".sheet");
+        if (sheet === prevSheet && prev !== null) {
+          if (s - prev > LINE / 2) s -= LINE;
+          else if (prev - s > LINE / 2) s += LINE;
+        }
+        prev = s; prevSheet = sheet;
+        return s;
+      });
+      els.forEach((el, i) => { el.style.translate = `0 ${shifts[i]}px`; });
+    }
+    document.fonts.ready.then(snapText);
+    langButtons.forEach(b => b.addEventListener("click", snapText));
+
+    /* ---------- Paper: ruled lines with ripples ---------- */
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const canvas = document.getElementById("paper");
+    const ctx = canvas.getContext("2d");
+    const CELL = LINE / 4;
+
+    const pointer = { x: 0, y: 0, px: 0, py: 0, active: false, last: -1e9, click: null };
+    addEventListener("pointermove", e => {
+      if (!pointer.active) { pointer.px = e.clientX; pointer.py = e.clientY; pointer.active = true; }
+      pointer.x = e.clientX; pointer.y = e.clientY; pointer.last = performance.now();
+    });
+    addEventListener("pointerdown", e => { pointer.click = { x: e.clientX, y: e.clientY }; });
+    root.addEventListener("pointerleave", () => { pointer.active = false; });
+
+    const field = {
+      resize(w, h) {
+        this.cols = Math.ceil(w / CELL) + 4;
+        this.rows = Math.ceil(h / CELL) + 4;
+        this.a = new Float32Array(this.cols * this.rows);
+        this.b = new Float32Array(this.cols * this.rows);
+      },
+      at(x, y) { return this.a[y * this.cols + x]; },
+      // Height at screen column x and fractional screen y, interpolated between field rows
+      sample(x, py) {
+        const fy = Math.min(Math.max(py / CELL + 1, 1), this.rows - 2);
+        const y0 = Math.floor(fy), f = fy - y0;
+        return this.at(x, y0) * (1 - f) + this.at(x, y0 + 1) * f;
+      },
+      poke(px, py, radius, amount) {
+        const { cols, rows, a } = this;
+        const cx = px / CELL + 1, cy = py / CELL + 1, r = radius / CELL;
+        for (let y = Math.max(1, Math.floor(cy - r)); y <= Math.min(rows - 2, Math.ceil(cy + r)); y++) {
+          for (let x = Math.max(1, Math.floor(cx - r)); x <= Math.min(cols - 2, Math.ceil(cx + r)); x++) {
+            const d = Math.hypot(x - cx, y - cy) / r;
+            if (d < 1) a[y * cols + x] += amount * (1 - d * d) ** 2;
+          }
+        }
+      },
+      // keep: how much of last step's motion carries on. Low values stop the wobble,
+      // so a bump eases back flat instead of ringing outward like water.
+      step(c2, keep, damp) {
+        const { cols, rows, a, b } = this;
+        for (let y = 1; y < rows - 1; y++) {
+          for (let x = 1, i = y * cols + 1; x < cols - 1; x++, i++) {
+            const lap = a[i - 1] + a[i + 1] + a[i - cols] + a[i + cols] - 4 * a[i];
+            b[i] = (a[i] + (a[i] - b[i]) * keep + c2 * lap) * damp;
+          }
+        }
+        this.a = b; this.b = a;
+      }
+    };
+
+    function resize() {
+      const dpr = Math.min(devicePixelRatio, 2);
+      canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      field.resize(innerWidth, innerHeight);
+      snapText();
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    let nextIdle = 0;
+    // Below this the bend is a fraction of a pixel, so the background line is left alone
+    const STILL = .08;
+
+    /* ---------- Wave colour ---------- */
+    // Mixing in OKLab instead of plain RGB keeps the in-between colours clean
+    // (blue to orange in RGB passes through muddy grey-brown).
+    const lin = c => (c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    const srgb = c => Math.round(255 * Math.min(1, Math.max(0, c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055)));
+    function toLab(rgb) {
+      const [r, g, b] = rgb.map(lin);
+      const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b);
+      const m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+      const q = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+      return [.2104542553 * l + .793617785 * m - .0040720468 * q,
+              1.9779984951 * l - 2.428592205 * m + .4505937099 * q,
+              .0259040371 * l + .7827717662 * m - .808675766 * q];
+    }
+    function fromLab([L, A, B]) {
+      const l = (L + .3963377774 * A + .2158037573 * B) ** 3;
+      const m = (L - .1055613458 * A - .0638541728 * B) ** 3;
+      const q = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+      return [srgb(4.0767416621 * l - 3.3077115913 * m + .2309699292 * q),
+              srgb(-1.2684380046 * l + 2.6097574011 * m - .3413344287 * q),
+              srgb(-.0041960771 * l - .7034186147 * m + 1.707614701 * q)];
+    }
+    // n colours spread evenly along the given stops
+    function ramp(stops, n) {
+      const labs = stops.map(toLab);
+      return Array.from({ length: n }, (_, i) => {
+        const t = i / (n - 1) * (labs.length - 1), k = Math.min(Math.floor(t), labs.length - 2), f = t - k;
+        return `rgb(${fromLab(labs[k].map((v, j) => v + (labs[k + 1][j] - v) * f))})`;
+      });
+    }
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+    const STEPS = 12;
+    // Small waves should still show colour, so intensity rises quickly then levels off
+    const strength = h => Math.min(1, Math.sqrt(Math.abs(h) / 4));
+    const widthAt = i => 1 + i / (STEPS - 1) * .8;
+    let palettes;
+
+    function buildPalettes() {
+      const { ruled, accent } = colors;
+      const dark = root.dataset.theme === "dark";
+      const level = h => Math.round(strength(h) * (STEPS - 1));
+      const lines = colorsList => colorsList.map((c, i) => ({ color: c, width: widthAt(i) }));
+      palettes = [
+        // heat, through violet and pink to orange and gold
+        { entries: lines(ramp([ruled, hex(dark ? "#7d6bff" : "#6a5cff"), hex("#ff3d8b"), accent, hex("#ffc23d")], STEPS)), index: level }
+      ];
+    }
+    buildPalettes();
+
+
+    /* ---------- Burn marks: click one spot quickly enough and the paper scorches ---------- */
+    // Marks live in document coordinates so they scroll with the paper. Nothing is saved.
+    // Burn through and the hole takes the shape of the "R U sure about dat" John Cena
+    // cut-out; at full size he plays through it twice, then stays.
+    const BURN_AT = 2, CHAR_AT = 5, HOLE_AT = 9, R_MAX = 90;
+    const PLAYS = 2, FRAMES = 54, FRAME_MS = 50, SHEET_COLS = 9, FRAME_W = 152, FRAME_H = 142;
+    // Traced from the cut-out in the GIF; units of the frame height, centred on the frame
+    const HOLE = [[-0.2782,-0.4965],[-0.1444,-0.4965],[-0.1373,-0.4824],[-0.1162,-0.4824],[-0.1092,-0.4683],[-0.088,-0.4683],[-0.081,-0.4542],[-0.0599,-0.4542],[-0.0528,-0.4401],[-0.0317,-0.4401],[-0.0246,-0.4261],[-0.0106,-0.4261],[0.0176,-0.3979],[0.0387,-0.3979],[0.0739,-0.3556],[0.0951,-0.3556],[0.1866,-0.257],[0.2077,-0.257],[0.243,-0.2148],[0.2641,-0.2148],[0.2711,-0.2289],[0.2923,-0.2289],[0.3415,-0.2852],[0.3627,-0.2852],[0.3697,-0.2993],[0.4331,-0.2993],[0.4401,-0.2852],[0.4683,-0.2852],[0.5176,-0.257],[0.5246,-0.2359],[0.5176,-0.1937],[0.5317,-0.1866],[0.5317,0.2711],[0.5176,0.3275],[0.5035,0.3345],[0.5035,0.3627],[0.4894,0.3979],[0.4754,0.4049],[0.4754,0.4261],[0.4049,0.4965],[0.3204,0.4965],[-0.3345,0.4965],[-0.3486,0.4824],[-0.3486,0.4472],[-0.3627,0.4401],[-0.3627,0.419],[-0.3768,0.4049],[-0.3908,0.3627],[-0.4049,0.3556],[-0.4049,0.3345],[-0.419,0.3275],[-0.419,0.2993],[-0.4331,0.2852],[-0.4331,0.25],[-0.4472,0.2289],[-0.4472,0.1655],[-0.4613,0.1585],[-0.4613,0.081],[-0.4754,0.0739],[-0.4754,0.0528],[-0.4894,0.0458],[-0.4894,0.0106],[-0.5035,-0.0106],[-0.5035,-0.0458],[-0.5176,-0.0669],[-0.5176,-0.257],[-0.5317,-0.2641],[-0.5317,-0.3415],[-0.4894,-0.3838],[-0.4754,-0.3838],[-0.4613,-0.3979],[-0.4613,-0.412],[-0.4401,-0.412],[-0.419,-0.4401],[-0.3979,-0.4401],[-0.3908,-0.4542],[-0.3697,-0.4542],[-0.3627,-0.4683],[-0.3275,-0.4683],[-0.3204,-0.4824],[-0.2852,-0.4824]];
+    const CLIP_ASPECT = FRAME_W / FRAME_H;
+    const burns = [], sparks = [];
+    let streak = null, media = null;
+
+    function loadMedia() {
+      if (media) return;
+      media = new Image();
+      media.src = "egg/cena-sheet.webp";
+    }
+
+    function rng(seed) {
+      return () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // One irregular outline per mark, scaled for each layer so the layers line up
+    function blob(c, cx, cy, radius, jag, phases) {
+      c.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const a = i / 72 * Math.PI * 2;
+        const wobble = .5 * Math.sin(a * 3 + phases[0]) + .3 * Math.sin(a * 7 + phases[1]) + .2 * Math.sin(a * 13 + phases[2]);
+        const r = radius * (1 + jag * wobble);
+        i ? c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : c.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      c.closePath();
+    }
+
+    function sprite(size, draw) {
+      const dpr = Math.min(devicePixelRatio, 2);
+      const c = document.createElement("canvas");
+      c.width = c.height = Math.ceil(size * dpr);
+      const g = c.getContext("2d");
+      g.scale(dpr, dpr);
+      draw(g, size / 2);
+      return c;
+    }
+
+    function radial(g, c, r, inner, outer) {
+      const grad = g.createRadialGradient(c, c, 0, c, c, r);
+      grad.addColorStop(0, inner); grad.addColorStop(1, outer);
+      return grad;
+    }
+
+    // Each mark is its own canvas placed in the document, so it scrolls with the paper.
+    // Scorch and char are a cached sprite; a hole is redrawn every frame on top of it.
+    function renderBurn(b) {
+      const dark = root.dataset.theme === "dark";
+      const scorch = dark ? "120, 52, 18" : "150, 88, 32";
+      const char = dark ? "0, 0, 0" : "38, 20, 8";
+      const r = b.r, size = r * 3.2;
+      b.size = size;
+      b.under = sprite(size, (g, c) => {
+        blob(g, c, c, r * 1.35, .14, b.phases);
+        g.fillStyle = radial(g, c, r * 1.5, `rgba(${scorch}, .55)`, `rgba(${scorch}, 0)`);
+        g.fill();
+        if (b.level >= CHAR_AT) {
+          blob(g, c, c, r * 1.2, .2, b.phases);
+          g.fillStyle = radial(g, c, r * 1.3, `rgba(${char}, .9)`, `rgba(${char}, .35)`);
+          g.fill();
+        }
+      });
+      b.holeH = r * 2;
+      b.hole = new Path2D();
+      HOLE.forEach(([x, y], i) => i ? b.hole.lineTo(x * b.holeH, y * b.holeH) : b.hole.moveTo(x * b.holeH, y * b.holeH));
+      b.hole.closePath();
+      b.theme = root.dataset.theme;
+
+      const dpr = Math.min(devicePixelRatio, 2);
+      if (!b.el) {
+        b.el = document.createElement("canvas");
+        b.el.className = "burn";
+        b.el.setAttribute("aria-hidden", "true");
+        document.body.append(b.el);
+      }
+      b.el.width = b.el.height = Math.ceil(size * dpr);
+      Object.assign(b.el.style, { left: `${b.x - size / 2}px`, top: `${b.y - size / 2}px`, width: `${size}px`, height: `${size}px` });
+      drawBurn(b, performance.now());
+    }
+
+    addEventListener("pointerdown", e => {
+      if (e.button !== 0 || e.target.closest("a, button")) return;
+      const now = performance.now();
+      const x = e.clientX, y = e.clientY + scrollY;
+      const near = streak && now - streak.t < 700 && Math.hypot(x - streak.x, y - streak.y) < 40;
+      streak = near ? { ...streak, n: streak.n + 1, t: now } : { x, y, n: 1, t: now };
+      if (streak.n < BURN_AT) return;
+
+      let b = burns.find(m => Math.hypot(m.x - streak.x, m.y - streak.y) < m.r + 20);
+      if (!b) {
+        const rand = rng((Math.random() * 2 ** 31) | 0);
+        b = { x: streak.x, y: streak.y, level: 0, phases: [rand() * 6.3, rand() * 6.3, rand() * 6.3], flicker: rand() * 100 };
+        burns.push(b);
+      }
+      b.level = Math.max(b.level + 1, streak.n);
+      b.r = Math.min(R_MAX, 16 + (b.level - BURN_AT) * 5);
+      renderBurn(b);
+      if (b.level >= HOLE_AT) loadMedia();
+      if (b.r === R_MAX && !b.meme) b.meme = now;
+
+      if (!reduceMotion) {
+        for (let i = 0; i < 10; i++) {
+          const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5;
+          sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, life: 1 });
+        }
+      }
+    });
+
+    // Which sprite frame shows through a full-size hole: two plays, then the first frame stays
+    function holeFrame(b, now) {
+      if (!b.meme || !media || !media.complete || !media.naturalWidth) return -1;
+      const f = Math.floor((now - b.meme) / FRAME_MS);
+      return f < FRAMES * PLAYS ? f % FRAMES : 0;
+    }
+
+    function drawBurn(b, now) {
+      const g = b.el.getContext("2d");
+      const dpr = b.el.width / b.size;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, b.size, b.size);
+      g.drawImage(b.under, 0, 0, b.size, b.size);
+      if (b.level < HOLE_AT) return;
+      g.translate(b.size / 2, b.size / 2);
+      g.fillStyle = root.dataset.theme === "dark" ? "#000" : "#140d08";
+      g.fill(b.hole);
+      const f = holeFrame(b, now);
+      if (f >= 0) {
+        g.save();
+        g.clip(b.hole);
+        const h = b.holeH, w = h * CLIP_ASPECT;
+        g.drawImage(media, (f % SHEET_COLS) * FRAME_W, Math.floor(f / SHEET_COLS) * FRAME_H, FRAME_W, FRAME_H, -w / 2, -h / 2, w, h);
+        g.restore();
+        g.save();
+        g.rotate(-.06);
+        g.font = "700 30px Caveat, cursive";
+        g.textAlign = "center";
+        g.fillStyle = `rgb(${colors.accent})`;
+        g.fillText("r u sure about dat", 0, h / 2 + 36);
+        g.restore();
+      }
+      const t = now / 1000 + b.flicker;
+      g.globalAlpha = .55 + .25 * Math.sin(t * 7) + .2 * Math.sin(t * 17.3);
+      g.lineJoin = "round";
+      g.lineWidth = 5; g.strokeStyle = "rgba(255, 90, 31, .35)"; g.stroke(b.hole);
+      g.lineWidth = 2; g.strokeStyle = "rgba(255, 194, 61, .95)"; g.stroke(b.hole);
+    }
+
+    // Holes flicker and play, so redraw the ones on screen; theme changes repaint all marks
+    function tickBurns(now) {
+      for (const b of burns) {
+        if (b.theme !== root.dataset.theme) renderBurn(b);
+        else if (b.level >= HOLE_AT && Math.abs(b.y - scrollY - innerHeight / 2) < innerHeight / 2 + b.size) drawBurn(b, now);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx; s.y += s.vy; s.vy += .08; s.life -= .03;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(255, ${Math.round(120 + 100 * s.life)}, 40, ${s.life})`;
+        ctx.fillRect(s.x - 1.5, s.y - scrollY - 1.5, 3, 3);
+      }
+    }
+
+    function frame(now) {
+      // Mouse path since last frame, poked in small steps so fast moves leave a continuous wake
+      const dx = pointer.x - pointer.px, dy = pointer.y - pointer.py;
+      const speed = Math.hypot(dx, dy);
+      if (!reduceMotion && pointer.active && speed > .5) {
+        const steps = Math.max(1, Math.ceil(speed / (CELL * 2)));
+        const amount = Math.min(speed, 60) * .1 / steps;
+        for (let i = 1; i <= steps; i++) field.poke(pointer.px + dx * i / steps, pointer.py + dy * i / steps, 44, amount);
+      }
+      pointer.px = pointer.x; pointer.py = pointer.y;
+
+      let drop = pointer.click;
+      pointer.click = null;
+      if (!drop && !reduceMotion && now - pointer.last > 2500 && now > nextIdle) {
+        nextIdle = now + 1400 + Math.random() * 1200;
+        drop = { x: innerWidth * (.15 + Math.random() * .7), y: innerHeight * (.15 + Math.random() * .7) };
+      }
+      if (drop && !reduceMotion) field.poke(drop.x, drop.y, 52, 5);
+
+      for (let i = 0; i < 2; i++) field.step(.1, .88, .975);
+
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+      // The page background already has straight lines. Only where the ripple field is
+      // moving do we paper over that bit of line and draw the bent one in its place.
+      const pal = palettes[0];
+      const paths = pal.entries.map(() => new Path2D());
+      const cover = new Path2D();
+      for (let k = Math.ceil(scrollY / LINE); k * LINE - scrollY < innerHeight + LINE; k++) {
+        const ly = k * LINE - scrollY + .5;
+        let prevX = 0, prevH = field.sample(1, ly);
+        for (let x = 2; x < field.cols - 1; x++) {
+          const h = field.sample(x, ly);
+          const px = (x - 1) * CELL;
+          if (Math.abs(h) > STILL || Math.abs(prevH) > STILL) {
+            cover.rect(prevX, ly - 2, CELL, 4);
+            const p = paths[pal.index(h)];
+            p.moveTo(prevX, ly + prevH * .7);
+            p.lineTo(px, ly + h * .7);
+          }
+          prevX = px; prevH = h;
+        }
+      }
+      ctx.fillStyle = colors.paper;
+      ctx.fill(cover);
+      pal.entries.forEach((e, i) => {
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = e.width;
+        ctx.stroke(paths[i]);
+      });
+      tickBurns(now);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    // Recordings play only while on screen; with reduced motion they wait for the visitor
+    {
+      const vids = document.querySelectorAll(".device video");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) vids.forEach(v => v.controls = true);
+      else {
+        const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .35 });
+        vids.forEach(v => io.observe(v));
+      }
+    }
   </script>
 </body>
 </html>
